@@ -55,6 +55,19 @@ http {
       auth_basic off;
       proxy_pass http://127.0.0.1:8443/telegram;
     }
+    # OpenAI-compatible Hermes API for TRG AI. This path has its own
+    # bearer-key authentication in Hermes; do not expose the dashboard auth.
+    location ^~ /agent-api/ {
+      auth_basic off;
+      proxy_pass http://127.0.0.1:8642/;
+      proxy_http_version 1.1;
+      proxy_set_header Host "127.0.0.1:8642";
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Forwarded-For "";
+      proxy_read_timeout 3600s;
+      proxy_send_timeout 3600s;
+      proxy_buffering off;
+    }
     # Native Files streams accept 100 MiB; chat attachments keep their own limit.
     location = /api/files/upload-stream {
       client_max_body_size FILES_UPLOAD_BODY_LIMIT;
