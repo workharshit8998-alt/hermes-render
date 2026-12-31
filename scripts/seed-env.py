@@ -213,11 +213,11 @@ def main(argv: "list[str] | None" = None) -> int:
             return 0
         secrets_text = read_text(secrets_path)
 
-    secrets = parse_dotenv(secrets_text)
+    repo_secrets = parse_dotenv(secrets_text)
     # An empty placeholder value means "declared but not set"; skip it so a
     # scaffolded key never blanks out a real one.
-    secrets = [(k, v) for k, v in secrets if v != ""]
-    if not secrets:
+    repo_secrets = [(k, v) for k, v in repo_secrets if v != ""]
+    if not repo_secrets:
         print("[render-tools] repo secrets file has no values; skipping", file=sys.stderr)
         return 0
 
@@ -226,7 +226,7 @@ def main(argv: "list[str] | None" = None) -> int:
     # Captured before the merge: these are the keys the dashboard or a state
     # restore already owns, which outrank the repo unless --force.
     preexisting = existing_keys(env_text)
-    new_text, added = merge(env_text, secrets, force=args.force)
+    new_text, added = merge(env_text, repo_secrets, force=args.force)
 
     if added and not write_env(env_path, new_text):
         return 1
@@ -239,7 +239,7 @@ def main(argv: "list[str] | None" = None) -> int:
         print("[render-tools] repo secrets already present; nothing to seed", file=sys.stderr)
 
     if args.print_exports:
-        for key, value in secrets:
+        for key, value in repo_secrets:
             if os.environ.get(key):
                 continue  # the live environment always wins
             if key in preexisting and not args.force:
