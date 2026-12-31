@@ -508,7 +508,11 @@ fi
 # platform binds to 127.0.0.1:8642 for the authenticated /agent-api/ proxy.
 # Without Telegram or an API server, preserve the lightweight sleep-only mode.
 if [ -n "${API_SERVER_KEY:-}" ] || [ "${API_SERVER_ENABLED:-}" = "true" ] || [ "${API_SERVER_ENABLED:-}" = "1" ]; then
-  echo "[render-tools] API server configured; starting the Hermes gateway supervisor"
+  echo "[render-tools] API server configured; preparing worker registry permissions"
+  mkdir -p /tmp/hermes-agent-workers
+  chown -R hermes:hermes /tmp/hermes-agent-workers
+  chmod 700 /tmp/hermes-agent-workers
+  echo "[render-tools] starting the Hermes gateway supervisor as hermes"
   exec gosu hermes /opt/render-tools/gateway-supervisor.sh
 fi
 
