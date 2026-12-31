@@ -509,7 +509,7 @@ fi
 # Without Telegram or an API server, preserve the lightweight sleep-only mode.
 if [ -n "${API_SERVER_KEY:-}" ] || [ "${API_SERVER_ENABLED:-}" = "true" ] || [ "${API_SERVER_ENABLED:-}" = "1" ]; then
   echo "[render-tools] API server configured; starting the Hermes gateway supervisor"
-  exec /opt/render-tools/gateway-supervisor.sh
+  exec gosu hermes /opt/render-tools/gateway-supervisor.sh
 fi
 
 if [ "${HERMES_RUNTIME_PROFILE:-}" = "colab-full" ]; then
