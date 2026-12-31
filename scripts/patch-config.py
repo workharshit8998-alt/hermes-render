@@ -207,6 +207,49 @@ def _set_free_default(
     return False
 
 
+def ensure_api_server(config: dict) -> bool:
+    """Enable Hermes' native OpenAI-compatible API for the TRG AI connector.
+
+    The public /agent-api/ route is already handled by start-proxy.py.
+    Hermes itself must have the api_server platform enabled in config.yaml.
+    Keep the listener private; nginx forwards authenticated requests to it.
+    """
+    platforms = config.get("platforms")
+    if platforms is None:
+        platforms = {}
+        config["platforms"] = platforms
+    if not isinstance(platforms, dict):
+        print("[render-tools] platforms is not a mapping; skipping API server", file=sys.stderr)
+        return False
+
+    entry = platforms.get("api_server")
+    if entry is None:
+        entry = {}
+        platforms["api_server"] = entry
+    if not isinstance(entry, dict):
+        print("[render-tools] platforms.api_server is not a mapping; skipping", file=sys.stderr)
+        return False
+
+    changed = entry.get("enabled") is not True
+    entry["enabled"] = True
+
+    extra = entry.get("extra")
+    if extra is None:
+        extra = {}
+        entry["extra"] = extra
+    if not isinstance(extra, dict):
+        print("[render-tools] platforms.api_server.extra is not a mapping; skipping listener defaults", file=sys.stderr)
+        return changed
+
+    if extra.get("host") != "127.0.0.1":
+        extra["host"] = "127.0.0.1"
+        changed = True
+    if extra.get("port") != 8642:
+        extra["port"] = 8642
+        changed = True
+    return changed
+
+
 def ensure_free_resource_defaults(config: dict, *, fresh: bool = False) -> list[str]:
     """Add settings supported by the pinned Hermes release for Free.
 
@@ -367,12 +410,13 @@ def main() -> int:
     changed_mcp = ensure_render_mcp(config)
     changed_bynara = ensure_bynara_provider(config)
     changed_bynara_default = ensure_bynara_default(config)
+    changed_api_server = ensure_api_server(config)
     apply_free_defaults = os.environ.get("RENDER_TOOLS_APPLY_FREE_DEFAULTS") == "1"
     resource_defaults = ensure_free_resource_defaults(
         config, fresh=apply_free_defaults
     )
     added_dirs = ensure_external_skill_dirs(config)
-    if changed_mcp or changed_bynara or changed_bynara_default or resource_defaults or added_dirs:
+    if changed_mcp or changed_bynara or changed_bynara_default or changed_api_server or resource_defaults or added_dirs:
         save_config(path, config)
         parts = []
         if changed_mcp:
@@ -381,6 +425,8 @@ def main() -> int:
             parts.append("custom_providers += bynara")
         if changed_bynara_default:
             parts.append(f"model.default = {BYNARA_DEFAULT_MODEL}")
+        if changed_api_server:
+            parts.append("platforms.api_server enabled on 127.0.0.1:8642")
         parts.extend(resource_defaults)
         for dir_path in added_dirs:
             parts.append(f"skills.external_dirs += {dir_path}")
