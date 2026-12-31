@@ -10,7 +10,7 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: GIT_STATE_REPO
-        value: Sugamdeol/hermes-storage
+        value: workharshit8998-alt/hermes-storage
       - key: GIT_STATE_BRANCH
         value: state
       - key: GIT_STATE_TOKEN
