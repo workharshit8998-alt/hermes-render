@@ -503,6 +503,15 @@ if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
   fi
   exec /opt/hermes/docker/entrypoint.sh /opt/render-tools/gateway-supervisor.sh
 fi
+# The dashboard is supervised separately above. When the OpenAI-compatible
+# API server is configured, also run the Hermes gateway so its api_server
+# platform binds to 127.0.0.1:8642 for the authenticated /agent-api/ proxy.
+# Without Telegram or an API server, preserve the lightweight sleep-only mode.
+if [ -n "${API_SERVER_KEY:-}" ] || [ "${API_SERVER_ENABLED:-}" = "true" ] || [ "${API_SERVER_ENABLED:-}" = "1" ]; then
+  echo "[render-tools] API server configured; starting the Hermes gateway supervisor"
+  exec /opt/render-tools/gateway-supervisor.sh
+fi
+
 if [ "${HERMES_RUNTIME_PROFILE:-}" = "colab-full" ]; then
   exec "$@"
 fi
